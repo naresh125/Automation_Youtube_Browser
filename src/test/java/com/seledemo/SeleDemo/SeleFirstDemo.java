@@ -22,279 +22,132 @@ public class SeleFirstDemo {
     public void openGoogle() throws InterruptedException {
 
         // ========================================================
-        // SETUP CHROME DRIVER
+        // 1. SETUP CHROME DRIVER
         // ========================================================
         WebDriverManager.chromedriver().setup();
-
         WebDriver driver = new ChromeDriver();
-
         driver.manage().window().maximize();
 
-        // ========================================================
-        // OPEN GOOGLE
-        // ========================================================
-        driver.get("https://google.com");
+        try {
+            // ========================================================
+            // 2. OPEN GOOGLE & SWITCH TO NEW TAB FOR YOUTUBE
+            // ========================================================
+            driver.get("https://google.com");
 
-        // ========================================================
-        // OPEN YOUTUBE IN NEW TAB
-        // ========================================================
-        WebDriver newTab = driver.switchTo().newWindow(WindowType.TAB);
+            driver.switchTo().newWindow(WindowType.TAB);
+            driver.get("https://www.youtube.com");
 
-        newTab.get("https://www.youtube.com");
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
 
-        // ========================================================
-        // WAIT OBJECT
-        // ========================================================
-        WebDriverWait wait = new WebDriverWait(
-                driver,
-                Duration.ofSeconds(30)
-        );
-
-        // ========================================================
-        // LOCATE YOUTUBE SEARCH BOX
-        // ========================================================
-        WebElement searchBox = wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        By.name("search_query")
-                )
-        );
-
-        // ========================================================
-        // SEARCH FOR VIDEO
-        // ========================================================
-        searchBox.sendKeys("Selenium automation");
-
-        // ========================================================
-        // WAIT FOR SEARCH SUGGESTIONS
-        // ========================================================
-        List<WebElement> suggestions = wait.until(
-                ExpectedConditions.presenceOfAllElementsLocatedBy(
-                        By.xpath(
-                                "//span[contains(@class,'ytSuggestionComponentBold')]"
-                        )
-                )
-        );
-
-        System.out.println(
-                "Suggestions found: " + suggestions.size()
-        );
-
-        // ========================================================
-        // CLICK FIRST SUGGESTION
-        // ========================================================
-        if (!suggestions.isEmpty()) {
-
-            suggestions.get(0).click();
-
-            System.out.println("First suggestion clicked.");
-
-        } else {
-
-            System.out.println("No suggestions found!");
-        }
-
-        // ========================================================
-        // WAIT FOR VIDEO TITLES
-        // ========================================================
-        WebDriverWait videoWait = new WebDriverWait(
-                driver,
-                Duration.ofSeconds(30)
-        );
-
-        List<WebElement> videoTitles = videoWait.until(
-                ExpectedConditions.presenceOfAllElementsLocatedBy(
-                        By.xpath("//a[@id='video-title']")
-                )
-        );
-
-        System.out.println(
-                "Videos found: " + videoTitles.size()
-        );
-
-        // ========================================================
-        // CLICK FIRST VIDEO
-        // ========================================================
-        if (!videoTitles.isEmpty()) {
-
-            WebElement videoToClick = videoTitles.get(0);
-
-            // Scroll video into view
-            JavascriptExecutor js =
-                    (JavascriptExecutor) driver;
-
-            js.executeScript(
-                    "arguments[0].scrollIntoView({block:'center'});",
-                    videoToClick
+            // ========================================================
+            // 3. LOCATE SEARCH BOX AND ENTER QUERY
+            // ========================================================
+            WebElement searchBox = wait.until(
+                    ExpectedConditions.elementToBeClickable(By.name("search_query"))
             );
+            searchBox.sendKeys("Selenium automation");
 
-            // Wait until clickable
-            WebDriverWait waitClick = new WebDriverWait(
-                    driver,
-                    Duration.ofSeconds(15)
+            // ========================================================
+            // 4. WAIT FOR SUGGESTIONS AND CLICK FIRST ONE
+            // ========================================================
+            List<WebElement> suggestions = wait.until(
+                    ExpectedConditions.presenceOfAllElementsLocatedBy(
+                            By.xpath("//span[contains(@class,'ytSuggestionComponentBold')]")
+                    )
             );
+            System.out.println("Suggestions found: " + suggestions.size());
 
-            waitClick.until(
-                    ExpectedConditions.elementToBeClickable(videoToClick)
-            );
-
-            // Click video
-            videoToClick.click();
-
-            System.out.println("Video clicked.");
-
-            // ====================================================
-            // HANDLE YOUTUBE ADS
-            // ====================================================
-
-            System.out.println("Monitoring for Skip Ad button...");
-
-            /*
-             * YouTube can show:
-             *
-             * Ad 1
-             *    ↓
-             * Skip Ad
-             *
-             * Then:
-             *
-             * Ad 2
-             *    ↓
-             * Skip Ad
-             *
-             * The button can also be removed and recreated
-             * dynamically.
-             *
-             * Therefore, instead of locating the button only once,
-             * we repeatedly search for it.
-             */
-
-            long endTime =
-                    System.currentTimeMillis() + 120000; // 2 minutes
-
-            By skipAdButton = By.xpath(
-                    "//button[" +
-                    "contains(@class,'ytp-ad-skip-button')" +
-                    " or " +
-                    "contains(@class,'ytp-ad-skip-button-modern')" +
-                    "]"
-            );
-
-            while (System.currentTimeMillis() < endTime) {
-
-                try {
-
-                    // --------------------------------------------
-                    // FIND SKIP AD BUTTON
-                    // --------------------------------------------
-                    List<WebElement> skipButtons =
-                            driver.findElements(skipAdButton);
-
-                    // --------------------------------------------
-                    // CHECK ALL FOUND BUTTONS
-                    // --------------------------------------------
-                    for (WebElement skipButton : skipButtons) {
-
-                        try {
-
-                            if (skipButton.isDisplayed()
-                                    && skipButton.isEnabled()) {
-
-                                System.out.println(
-                                        "Skip Ad button detected!"
-                                );
-
-                                // --------------------------------
-                                // TRY NORMAL SELENIUM CLICK
-                                // --------------------------------
-                                try {
-
-                                    skipButton.click();
-
-                                    System.out.println(
-                                            "Skip Ad clicked successfully!"
-                                    );
-
-                                }
-
-                                // --------------------------------
-                                // IF NORMAL CLICK FAILS
-                                // USE JAVASCRIPT CLICK
-                                // --------------------------------
-                                catch (Exception clickException) {
-
-                                    System.out.println(
-                                            "Normal click failed."
-                                    );
-
-                                    System.out.println(
-                                            "Trying JavaScript click..."
-                                    );
-
-                                    JavascriptExecutor jsExecutor =
-                                            (JavascriptExecutor) driver;
-
-                                    jsExecutor.executeScript(
-                                            "arguments[0].click();",
-                                            skipButton
-                                    );
-
-                                    System.out.println(
-                                            "Skip Ad clicked using JavaScript!"
-                                    );
-                                }
-
-                                // We clicked a button.
-                                // No need to check the remaining
-                                // elements in this iteration.
-                                break;
-                            }
-
-                        } catch (Exception elementException) {
-
-                            /*
-                             * YouTube may refresh/recreate the
-                             * element while we are checking it.
-                             *
-                             * Ignore it and search again.
-                             */
-
-                            System.out.println(
-                                    "Skip button changed. Searching again..."
-                            );
-                        }
-                    }
-
-                } catch (Exception e) {
-
-                    /*
-                     * Ignore temporary Selenium/YouTube DOM issues.
-                     */
-                }
-
-                // --------------------------------------------
-                // CHECK AGAIN AFTER 500 MILLISECONDS
-                // --------------------------------------------
-                Thread.sleep(500);
+            if (!suggestions.isEmpty()) {
+                suggestions.get(0).click();
+                System.out.println("First suggestion clicked.");
+            } else {
+                System.out.println("No suggestions found!");
             }
 
-            System.out.println(
-                    "Finished monitoring for Skip Ad button."
+            // ========================================================
+            // 5. WAIT FOR VIDEO RESULTS AND CLICK FIRST VIDEO
+            // ========================================================
+            List<WebElement> videoTitles = wait.until(
+                    ExpectedConditions.presenceOfAllElementsLocatedBy(
+                            By.xpath("//a[@id='video-title']")
+                    )
+            );
+            System.out.println("Videos found: " + videoTitles.size());
+
+            if (!videoTitles.isEmpty()) {
+                WebElement videoToClick = videoTitles.get(0);
+
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("arguments[0].scrollIntoView({block:'center'});", videoToClick);
+
+                WebDriverWait waitClick = new WebDriverWait(driver, Duration.ofSeconds(15));
+                waitClick.until(ExpectedConditions.elementToBeClickable(videoToClick)).click();
+                System.out.println("Video clicked.");
+            } else {
+                System.out.println("No videos found to click.");
+                return;
+            }
+
+            // ========================================================
+            // 6. MONITOR AND CLICK YOUTUBE SKIP AD BUTTON
+            // ========================================================
+            System.out.println("Monitoring for Skip Ad button...");
+
+            // Covers classic, modern, and text-based YouTube Skip buttons
+            By skipAdLocator = By.xpath(
+                    "//button[contains(@class,'ytp-ad-skip-button') " +
+                    "or contains(@class,'ytp-ad-skip-button-modern') " +
+                    "or contains(@class,'ytp-skip-ad-button') " +
+                    "or .//div[contains(text(),'Skip')]]"
             );
 
-        } else {
+            // Monitor for up to 60 seconds (handles double ads)
+            long endTime = System.currentTimeMillis() + 60000;
+            int adsSkipped = 0;
 
-            System.out.println(
-                    "No videos found to click."
-            );
+            while (System.currentTimeMillis() < endTime) {
+                List<WebElement> skipButtons = driver.findElements(skipAdLocator);
+
+                for (WebElement skipBtn : skipButtons) {
+                    try {
+                        if (skipBtn.isDisplayed() && skipBtn.isEnabled()) {
+                            System.out.println("Skip Ad button appeared! Attempting to click...");
+                            try {
+                                skipBtn.click();
+                                adsSkipped++;
+                                System.out.println("Skip Ad clicked via Selenium! Total skipped: " + adsSkipped);
+                            } catch (Exception e) {
+                                // Fallback to JavaScript click if an overlay blocks normal click
+                                JavascriptExecutor js = (JavascriptExecutor) driver;
+                                js.executeScript("arguments[0].click();", skipBtn);
+                                adsSkipped++;
+                                System.out.println("Skip Ad clicked via JavaScript! Total skipped: " + adsSkipped);
+                            }
+                            // Short pause to let the next ad or main video load
+                            Thread.sleep(2000);
+                        }
+                    } catch (Exception ignored) {
+                        // Button may disappear if ad ends naturally; continue checking
+                    }
+                }
+
+                // Exit loop early once the main video starts playing without ads
+                boolean isAdPlaying = !driver.findElements(By.cssSelector(".ad-showing")).isEmpty();
+                if (!isAdPlaying && adsSkipped > 0) {
+                    System.out.println("Main video is now playing. Exiting ad monitor.");
+                    break;
+                }
+
+                Thread.sleep(1000); // Poll every 1 second
+            }
+
+            // Keep video playing for 5 seconds so you can verify it works
+            Thread.sleep(5000);
+
+        } finally {
+            // Cleanly close the browser after test finishes
+            driver.quit();
+            System.out.println("Browser closed.");
         }
-
-        // ========================================================
-        // OPTIONAL:
-        // KEEP BROWSER OPEN
-        // ========================================================
-        // Thread.sleep(10000);
-
-        // If you want to close the browser after execution:
-        // driver.quit();
     }
 }
